@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.103" tests="19" errors="0" skipped="0" failures="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.jnu.encoding" value="UTF-8"/>
+    <property name="java.class.path" value="/home/sam/projects/cobol-conversion/java/target/test-classes:/home/sam/projects/cobol-conversion/java/target/classes:/home/sam/.m2/repository/software/amazon/awssdk/s3/2.25.16/s3-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/aws-xml-protocol/2.25.16/aws-xml-protocol-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/aws-query-protocol/2.25.16/aws-query-protocol-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/protocol-core/2.25.16/protocol-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/arns/2.25.16/arns-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/profiles/2.25.16/profiles-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/crt-core/2.25.16/crt-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-auth/2.25.16/http-auth-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/identity-spi/2.25.16/identity-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-auth-spi/2.25.16/http-auth-spi-2.25.16.jar:/home/sam/.m2/repository/org/reactivestreams/reactive-streams/1.0.4/reactive-streams-1.0.4.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-auth-aws/2.25.16/http-auth-aws-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/checksums/2.25.16/checksums-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/checksums-spi/2.25.16/checksums-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/sdk-core/2.25.16/sdk-core-2.25.16.jar:/home/sam/.m2/repository/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.jar:/home/sam/.m2/repository/software/amazon/awssdk/auth/2.25.16/auth-2.25.16.jar:/home/sam/.m2/repository/software/amazon/eventstream/eventstream/1.0.1/eventstream-1.0.1.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-client-spi/2.25.16/http-client-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/regions/2.25.16/regions-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/annotations/2.25.16/annotations-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/utils/2.25.16/utils-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/aws-core/2.25.16/aws-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/metrics-spi/2.25.16/metrics-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/json-utils/2.25.16/json-utils-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/third-party-jackson-core/2.25.16/third-party-jackson-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/endpoints-spi/2.25.16/endpoints-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/apache-client/2.25.16/apache-client-2.25.16.jar:/home/sam/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/sam/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/sam/.m2/repository/org/apache/httpcomponents/httpcore/4.4.13/httpcore-4.4.13.jar:/home/sam/.m2/repository/commons-codec/commons-codec/1.15/commons-codec-1.15.jar:/home/sam/.m2/repository/software/amazon/awssdk/netty-nio-client/2.25.16/netty-nio-client-2.25.16.jar:/home/sam/.m2/repository/io/netty/netty-codec-http/4.1.107.Final/netty-codec-http-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-codec-http2/4.1.107.Final/netty-codec-http2-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-codec/4.1.107.Final/netty-codec-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-transport/4.1.107.Final/netty-transport-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-common/4.1.107.Final/netty-common-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-buffer/4.1.107.Final/netty-buffer-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-handler/4.1.107.Final/netty-handler-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-transport-native-unix-common/4.1.107.Final/netty-transport-native-unix-common-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-transport-classes-epoll/4.1.107.Final/netty-transport-classes-epoll-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-resolver/4.1.107.Final/netty-resolver-4.1.107.Final.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.1/junit-jupiter-5.10.1.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.1/junit-jupiter-api-5.10.1.jar:/home/sam/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/sam/.m2/repository/org/junit/platform/junit-platform-commons/1.10.1/junit-platform-commons-1.10.1.jar:/home/sam/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.1/junit-jupiter-params-5.10.1.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.1/junit-jupiter-engine-5.10.1.jar:/home/sam/.m2/repository/org/junit/platform/junit-platform-engine/1.10.1/junit-platform-engine-1.10.1.jar:"/>
+    <property name="java.vm.vendor" value="Ubuntu"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="java.vendor.url" value="https://ubuntu.com/"/>
+    <property name="user.timezone" value="America/New_York"/>
+    <property name="os.name" value="Linux"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="sun.boot.library.path" value="/usr/lib/jvm/java-21-openjdk-amd64/lib"/>
+    <property name="sun.java.command" value="/home/sam/projects/cobol-conversion/java/target/surefire/surefirebooter-20260406114310556_3.jar /home/sam/projects/cobol-conversion/java/target/surefire 2026-04-06T11-43-10_465-jvmRun1 surefire-20260406114310556_1tmp surefire_0-20260406114310556_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="surefire.test.class.path" value="/home/sam/projects/cobol-conversion/java/target/test-classes:/home/sam/projects/cobol-conversion/java/target/classes:/home/sam/.m2/repository/software/amazon/awssdk/s3/2.25.16/s3-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/aws-xml-protocol/2.25.16/aws-xml-protocol-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/aws-query-protocol/2.25.16/aws-query-protocol-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/protocol-core/2.25.16/protocol-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/arns/2.25.16/arns-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/profiles/2.25.16/profiles-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/crt-core/2.25.16/crt-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-auth/2.25.16/http-auth-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/identity-spi/2.25.16/identity-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-auth-spi/2.25.16/http-auth-spi-2.25.16.jar:/home/sam/.m2/repository/org/reactivestreams/reactive-streams/1.0.4/reactive-streams-1.0.4.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-auth-aws/2.25.16/http-auth-aws-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/checksums/2.25.16/checksums-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/checksums-spi/2.25.16/checksums-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/sdk-core/2.25.16/sdk-core-2.25.16.jar:/home/sam/.m2/repository/org/slf4j/slf4j-api/1.7.30/slf4j-api-1.7.30.jar:/home/sam/.m2/repository/software/amazon/awssdk/auth/2.25.16/auth-2.25.16.jar:/home/sam/.m2/repository/software/amazon/eventstream/eventstream/1.0.1/eventstream-1.0.1.jar:/home/sam/.m2/repository/software/amazon/awssdk/http-client-spi/2.25.16/http-client-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/regions/2.25.16/regions-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/annotations/2.25.16/annotations-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/utils/2.25.16/utils-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/aws-core/2.25.16/aws-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/metrics-spi/2.25.16/metrics-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/json-utils/2.25.16/json-utils-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/third-party-jackson-core/2.25.16/third-party-jackson-core-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/endpoints-spi/2.25.16/endpoints-spi-2.25.16.jar:/home/sam/.m2/repository/software/amazon/awssdk/apache-client/2.25.16/apache-client-2.25.16.jar:/home/sam/.m2/repository/org/apache/httpcomponents/httpclient/4.5.13/httpclient-4.5.13.jar:/home/sam/.m2/repository/commons-logging/commons-logging/1.2/commons-logging-1.2.jar:/home/sam/.m2/repository/org/apache/httpcomponents/httpcore/4.4.13/httpcore-4.4.13.jar:/home/sam/.m2/repository/commons-codec/commons-codec/1.15/commons-codec-1.15.jar:/home/sam/.m2/repository/software/amazon/awssdk/netty-nio-client/2.25.16/netty-nio-client-2.25.16.jar:/home/sam/.m2/repository/io/netty/netty-codec-http/4.1.107.Final/netty-codec-http-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-codec-http2/4.1.107.Final/netty-codec-http2-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-codec/4.1.107.Final/netty-codec-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-transport/4.1.107.Final/netty-transport-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-common/4.1.107.Final/netty-common-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-buffer/4.1.107.Final/netty-buffer-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-handler/4.1.107.Final/netty-handler-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-transport-native-unix-common/4.1.107.Final/netty-transport-native-unix-common-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-transport-classes-epoll/4.1.107.Final/netty-transport-classes-epoll-4.1.107.Final.jar:/home/sam/.m2/repository/io/netty/netty-resolver/4.1.107.Final/netty-resolver-4.1.107.Final.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.1/junit-jupiter-5.10.1.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.1/junit-jupiter-api-5.10.1.jar:/home/sam/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/home/sam/.m2/repository/org/junit/platform/junit-platform-commons/1.10.1/junit-platform-commons-1.10.1.jar:/home/sam/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.1/junit-jupiter-params-5.10.1.jar:/home/sam/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.1/junit-jupiter-engine-5.10.1.jar:/home/sam/.m2/repository/org/junit/platform/junit-platform-engine/1.10.1/junit-platform-engine-1.10.1.jar:"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="/home/sam"/>
+    <property name="user.language" value="en"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-01-20"/>
+    <property name="java.home" value="/usr/lib/jvm/java-21-openjdk-amd64"/>
+    <property name="file.separator" value="/"/>
+    <property name="basedir" value="/home/sam/projects/cobol-conversion/java"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="surefire.real.class.path" value="/home/sam/projects/cobol-conversion/java/target/surefire/surefirebooter-20260406114310556_3.jar"/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.10+7-Ubuntu-124.04"/>
+    <property name="user.name" value="sam"/>
+    <property name="stdout.encoding" value="UTF-8"/>
+    <property name="path.separator" value=":"/>
+    <property name="os.version" value="6.6.87.2-microsoft-standard-WSL2"/>
+    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
+    <property name="localRepository" value="/home/sam/.m2/repository"/>
+    <property name="java.vendor.url.bug" value="https://bugs.launchpad.net/ubuntu/+source/openjdk-21"/>
+    <property name="java.io.tmpdir" value="/tmp"/>
+    <property name="java.version" value="21.0.10"/>
+    <property name="user.dir" value="/home/sam/projects/cobol-conversion/java"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="native.encoding" value="UTF-8"/>
+    <property name="java.library.path" value="/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib"/>
+    <property name="stderr.encoding" value="UTF-8"/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="java.vendor" value="Ubuntu"/>
+    <property name="java.vm.version" value="21.0.10+7-Ubuntu-124.04"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="65.0"/>
+  </properties>
+  <testcase name="allFiveSampleEmployeesStateTotals" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.055"/>
+  <testcase name="emptyInputProducesZeroTotals" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002"/>
+  <testcase name="invalidStatusIsCountedAsError" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.003">
+    <system-err><![CDATA[** ERROR: 000000099 FEDTAXCA RC=2 SALARY=50000.00 STATUS=X
+]]></system-err>
+  </testcase>
+  <testcase name="outputRecordsHaveLastUpdatedSet" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.004"/>
+  <testcase name="happyPath_allFiveRecordsWritten" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.004"/>
+  <testcase name="reportBeginsWithJobHeader" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002"/>
+  <testcase name="zeroRateStateProducesZeroWithholding" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002"/>
+  <testcase name="errorRecordIsExcludedFromSalaryTotals" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002">
+    <system-err><![CDATA[** ERROR: 000000002 FEDTAXCA RC=1 SALARY=-1.00 STATUS=S
+]]></system-err>
+  </testcase>
+  <testcase name="errorRecordIsStillWrittenToOutput" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002">
+    <system-err><![CDATA[** ERROR: 000000099 FEDTAXCA RC=1 SALARY=-1.00 STATUS=S
+]]></system-err>
+  </testcase>
+  <testcase name="missingStateCodeProducesZeroWithholding" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.001"/>
+  <testcase name="invalidSalaryIsCountedAsError" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002">
+    <system-err><![CDATA[** ERROR: 000000099 FEDTAXCA RC=1 SALARY=-1.00 STATUS=S
+]]></system-err>
+  </testcase>
+  <testcase name="outputRecordsHaveCalculatedWithholding" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.004"/>
+  <testcase name="unknownStateCodeProducesZeroWithholdingAndWarning" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.001">
+    <system-err><![CDATA[** WARN:  000000001 unknown state code 'ZZ', state tax skipped
+]]></system-err>
+  </testcase>
+  <testcase name="reportEndsWithTotalsLine" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.003"/>
+  <testcase name="errorMessageAppearsInReport" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002">
+    <system-err><![CDATA[** ERROR: 000000099 FEDTAXCA RC=1 SALARY=-1.00 STATUS=S
+]]></system-err>
+  </testcase>
+  <testcase name="reportContainsColumnHeader" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002"/>
+  <testcase name="happyPath_countersInReport" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.003"/>
+  <testcase name="stateWithholdingIsCalculatedFromRateStore" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.001"/>
+  <testcase name="happyPath_totalsMatchCobolOutput" classname="com.cobolconversion.programs.EmployeeTaxProcessorTest" time="0.002"/>
+</testsuite>

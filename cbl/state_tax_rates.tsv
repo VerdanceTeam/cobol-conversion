@@ -1,0 +1,8 @@
+# State income tax rates (flat rate, for illustration only)
+# Format: STATE-CODE[TAB]RATE
+# Rate is a decimal fraction (e.g. 0.09300 = 9.30%)
+CA	0.09300
+FL	0.00000
+IL	0.04950
+NY	0.06850
+TX	0.00000
