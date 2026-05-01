@@ -92,3 +92,9 @@ flow.
    drive what you need to implement.
 6. **Add the z/OS EBCDIC buffer classes** if the translation must
    round-trip through real VSAM (see guide 07).
+7. **Wire in coverage measurement and ratchet up to the threshold** (see
+   guide 08). Coverage on the business-logic package surfaces untested
+   COBOL paths — bracket boundaries, error returns, fall-through defaults
+   — that the existing fixture set never exercised. Add tests until the
+   `mvn verify` coverage gate passes; do not lower the threshold to
+   accommodate gaps.

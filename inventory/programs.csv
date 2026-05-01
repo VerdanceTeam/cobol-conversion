@@ -1,0 +1,3 @@
+program_id,language,converted_to,converted_on,parallel_test_mode,parallel_test_start,parallel_test_status,deployed_release,platform,owner,notes
+EMPTAXPR,COBOL,EmployeeTaxProcessor,2026-04-19,pit,2026-04-19,passing,,z/OS,Sam Wiley,Batch driver — reads VSAM, calls FEDTAXCA per record, writes output dataset and control report
+FEDTAXCA,COBOL,FederalTaxCalculator,2026-04-19,pit,2026-04-19,passing,,z/OS,Sam Wiley,Tax calculation subprogram — invoked via CALL with TAX-PARMS LINKAGE block

@@ -8,34 +8,35 @@ import com.cobolconversion.model.FlatStateTaxRate;
 import com.cobolconversion.model.RecordFormat;
 import com.cobolconversion.model.StateTaxRate;
 import com.cobolconversion.platforms.PlatformFactory;
+import com.cobolconversion.platforms.file.RecordStore;
 import com.cobolconversion.platforms.file.StreamKeyedStore;
-import com.cobolconversion.platforms.file.TextFlatFileStore;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Factory for Unix / local-filesystem platform.
  *
- * Uses {@link TextFlatFileStore} with the COBOL_FIXED codec: records are
- * stored as 201-character fixed-width ASCII lines, byte-for-byte compatible
- * with the GnuCOBOL LINE SEQUENTIAL output. Works on any POSIX system
- * (Linux, macOS, z/OS Unix System Services) and WSL.
+ * Uses {@link RecordStore} with {@code COBOL_FIXED} + US-ASCII: records are
+ * 201-character fixed-width ASCII lines with LINE SEQUENTIAL framing
+ * (LF-terminated, trailing-blank stripped) — byte-for-byte compatible with
+ * GnuCOBOL's LINE SEQUENTIAL output. Works on any POSIX system.
  *
- * To switch to JSON instead (e.g. for AWS S3 hand-off), change the format
- * argument in openInput / openOutput to RecordFormat.JSON.
- *
- * The "source" / "destination" parameters are plain file-system paths.
+ * To switch to JSON instead (e.g. for AWS S3 hand-off), pass
+ * {@link RecordFormat#JSON} to {@link EmployeeRecord#recordCodec}.
  */
 public class UnixPlatformFactory extends PlatformFactory {
 
     @Override
     public IterableStore<EmployeeRecord> openInput(String source) throws IOException {
-        return TextFlatFileStore.forReading(source, EmployeeRecord.textCodec(RecordFormat.COBOL_FIXED));
+        return RecordStore.forReading(source,
+            EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED, StandardCharsets.US_ASCII));
     }
 
     @Override
     public IterableStore<EmployeeRecord> openOutput(String destination) throws IOException {
-        return TextFlatFileStore.forWriting(destination, EmployeeRecord.textCodec(RecordFormat.COBOL_FIXED));
+        return RecordStore.forWriting(destination,
+            EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED, StandardCharsets.US_ASCII));
     }
 
     @Override

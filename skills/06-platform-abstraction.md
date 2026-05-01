@@ -59,55 +59,64 @@ method name (`openInput` vs `openOutput`) is the primary signal of access mode.
 
 ## The codec pattern
 
-Record serialization is owned by the **model class**, not the I/O layer.
-Each model class provides static factory methods that return codecs:
+Record serialization is owned by the **model class**, not the I/O layer. The
+codec API is a single stream-based interface — the codec owns its own
+framing (fixed-length, RDW-prefixed, line-terminated), so one store class
+handles every format.
 
 ```java
-// interfaces/codecs/TextCodec.java — for text-based formats (ASCII, JSON)
-public interface TextCodec<T> {
-    T      decode(String line);
-    String encode(T record);
-}
-
-// interfaces/codecs/BinaryCodec.java — for binary formats (EBCDIC)
-public interface BinaryCodec<T> {
-    int    recordLength();
-    T      decode(byte[] data);
-    byte[] encode(T record);
+// interfaces/codecs/RecordCodec.java
+public interface RecordCodec<T> {
+    T    decode(InputStream in) throws IOException;     // null at EOF
+    void encode(T record, OutputStream out) throws IOException;
 }
 ```
 
-The model class owns its serialization:
+The model class exposes a single codec factory parameterised by `RecordFormat`
+and (optionally) `Charset`. The format selects framing only — field encodings
+(PIC X, DISPLAY zoned, COMP-3 packed, COMP binary) live in the model's
+per-field accessors, exactly the way a COBOL copybook describes a record.
+Adding a COMP-3 field is a per-field change to the model and never adds a
+new `RecordFormat` value.
 
 ```java
-// Model class provides codec factories:
+public enum RecordFormat {
+    COBOL_FIXED,      // RECFM=F / FB; or LINE SEQUENTIAL with non-EBCDIC charset
+    COBOL_VARIABLE,   // RECFM=V / VB with RDW prefix
+    JSON              // line-delimited NDJSON, UTF-8
+}
+
 public class EmployeeRecord {
-    // Text formats (COBOL_FIXED = 201-char ASCII, JSON = NDJSON)
-    public static TextCodec<EmployeeRecord> textCodec(RecordFormat fmt) { ... }
-
-    // Binary format (201-byte IBM-1047 EBCDIC for z/OS VSAM)
-    public static BinaryCodec<EmployeeRecord> binaryCodec() { ... }
+    public static RecordCodec<EmployeeRecord> recordCodec(RecordFormat fmt)              { ... }
+    public static RecordCodec<EmployeeRecord> recordCodec(RecordFormat fmt, Charset cs)  { ... }
 }
 ```
 
-This keeps the I/O stores format-agnostic. `TextFlatFileStore` and
-`BinaryFlatFileStore` are generic — they accept any codec:
+For `COBOL_FIXED`, charset selects framing automatically: a charset whose
+`'\n'` encodes to byte `0x0A` (US-ASCII, UTF-8) gets LINE SEQUENTIAL framing
+(LF-terminated, trailing-blank stripped on encode, padded on decode); a
+charset whose `'\n'` encodes to anything else (IBM-1047 EBCDIC maps `'\n'`
+to `0x25`) gets RECFM=F framing (contiguous fixed-length records, no
+separator). One factory call, one codec, two real-world conventions.
+
+This keeps the I/O store format-agnostic. A single `RecordStore` accepts
+any codec and handles both reading and writing:
 
 ```java
-// platforms/file/TextFlatFileStore.java — format-agnostic text file I/O
-TextFlatFileStore.forReading("EMPVSAM.dat", EmployeeRecord.textCodec(COBOL_FIXED));
-TextFlatFileStore.forWriting("EMPTAXO.dat", EmployeeRecord.textCodec(JSON));
-
-// platforms/file/BinaryFlatFileStore.java — format-agnostic binary I/O
-BinaryFlatFileStore.forReading(inputStream, EmployeeRecord.binaryCodec());
+// platforms/file/RecordStore.java — format-agnostic record I/O
+RecordStore.forReading ("EMPVSAM.dat", EmployeeRecord.recordCodec(COBOL_FIXED));        // EBCDIC RECFM=F
+RecordStore.forReading (s3InputStream, EmployeeRecord.recordCodec(JSON));               // NDJSON over S3
+RecordStore.forWriting ("EMPTAXO.dat", EmployeeRecord.recordCodec(COBOL_FIXED, US_ASCII)); // Unix LINE SEQUENTIAL
+RecordStore.forWriting (zfile.getOutputStream(), EmployeeRecord.recordCodec(COBOL_FIXED));  // JZOS ZFile
 ```
 
 For reference-file lookups, `StreamKeyedStore` uses a `Format<M>` interface
-that encapsulates how to open and decode records from a stream:
+that encapsulates how to open and iterate records from a stream:
 
 ```java
 // platforms/file/StreamKeyedStore.java
-new StreamKeyedStore<>(path, FlatStateTaxRate.tsvFormat(), StateTaxRate::getStateCode);
+new StreamKeyedStore<>(path, FlatStateTaxRate.tsvFormat(),        StateTaxRate::getStateCode); // Unix TSV
+new StreamKeyedStore<>(path, FlatStateTaxRate.positionalFormat(), StateTaxRate::getStateCode); // z/OS EBCDIC
 ```
 
 ## The abstract factory
@@ -131,30 +140,32 @@ public abstract class PlatformFactory {
 
 ## Platform implementations
 
-| Platform | Package | Wire format | Source/dest convention |
+| Platform | Package | Codec call | Source/dest convention |
 |---|---|---|---|
-| Unix / USS flat file | `platforms/unix/` | ASCII fixed-width (via `TextCodec`) | File-system path |
-| AWS | `platforms/aws/` | JSON NDJSON (via `TextCodec`) | S3 URI |
-| z/OS VSAM binary | `platforms/zos/` | EBCDIC (via `BinaryCodec`) | USS path or JZOS ZFile |
+| Unix / USS flat file | `platforms/unix/` | `recordCodec(COBOL_FIXED, US_ASCII)` | File-system path |
+| AWS | `platforms/aws/` | `recordCodec(JSON)`                  | S3 URI |
+| z/OS VSAM / sequential | `platforms/zos/` | `recordCodec(COBOL_FIXED)` (EBCDIC default) | USS path or JZOS ZFile |
 
-Each platform factory wires the generic stores with the appropriate codec:
+Each platform factory wires `RecordStore` with the appropriate codec:
 
 ```java
-// UnixPlatformFactory
+// UnixPlatformFactory — ASCII LINE SEQUENTIAL (matches GnuCOBOL output)
 public IterableStore<EmployeeRecord> openInput(String source) throws IOException {
-    return TextFlatFileStore.forReading(source, EmployeeRecord.textCodec(COBOL_FIXED));
+    return RecordStore.forReading(source,
+        EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED, StandardCharsets.US_ASCII));
 }
 
-// ZosPlatformFactory
+// ZosPlatformFactory — EBCDIC RECFM=F (default charset is IBM-1047)
 public IterableStore<EmployeeRecord> openInput(String source) throws IOException {
-    return BinaryFlatFileStore.forReading(source, EmployeeRecord.binaryCodec());
+    return RecordStore.forReading(source,
+        EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED));
 }
 
-// AwsPlatformFactory
+// AwsPlatformFactory — line-delimited NDJSON over S3
 public IterableStore<EmployeeRecord> openInput(String source) throws IOException {
     InputStream s3Stream = s3Client.getObject(...);
-    BufferedReader br = new BufferedReader(new InputStreamReader(s3Stream));
-    return TextFlatFileStore.forReading(br, EmployeeRecord.textCodec(JSON));
+    return RecordStore.forReading(s3Stream,
+        EmployeeRecord.recordCodec(RecordFormat.JSON));
 }
 ```
 
@@ -163,21 +174,23 @@ public IterableStore<EmployeeRecord> openInput(String source) throws IOException
 ```java
 private static PlatformFactory detect() {
 
-    // 1. Explicit override — required for z/OS; useful for testing and scripted deploys
-    //    APP_PLATFORM = "unix" | "aws" | "zos"
+    // 1. Explicit override — useful for testing, scripted deploys, or forcing
+    //    a non-default flow on any platform. APP_PLATFORM = "unix" | "aws" | "zos"
     String override = System.getenv("APP_PLATFORM");
     if ("aws".equalsIgnoreCase(override))  return new AwsPlatformFactory();
     if ("unix".equalsIgnoreCase(override)) return new UnixPlatformFactory();
     if ("zos".equalsIgnoreCase(override))  return new ZosPlatformFactory();
 
-    // 2. z/OS os.name — falls back to UnixPlatformFactory (USS flat-file I/O)
-    //    Set APP_PLATFORM=zos to use the EBCDIC binary / JZOS implementation.
+    // 2. z/OS os.name — pick the EBCDIC binary / JZOS implementation by default.
+    //    To run with USS flat-file (text) I/O on z/OS, set APP_PLATFORM=unix.
     if ("z/OS".equalsIgnoreCase(System.getProperty("os.name")))
-        return new UnixPlatformFactory();   // USS flat files; override with APP_PLATFORM=zos
+        return new ZosPlatformFactory();
 
-    // 3. AWS detection (EC2, Lambda, ECS)
+    // 3. AWS detection (EC2, Lambda, ECS, Fargate)
     if (System.getenv("AWS_EXECUTION_ENV") != null
-            || System.getenv("AWS_LAMBDA_FUNCTION_NAME") != null)
+            || System.getenv("AWS_LAMBDA_FUNCTION_NAME") != null
+            || System.getenv("ECS_CONTAINER_METADATA_URI") != null
+            || System.getenv("ECS_CONTAINER_METADATA_URI_V4") != null)
         return new AwsPlatformFactory();
 
     // 4. Default
@@ -226,16 +239,19 @@ If a platform is planned but not yet implemented, provide stub factory methods
 that throw `UnsupportedOperationException` with an explanatory message:
 
 ```java
-public class AwsPlatformFactory extends PlatformFactory {
+public class NewPlatformFactory extends PlatformFactory {
     @Override
     public KeyedStore<StateTaxRate> openStateTaxRates(String source) {
         throw new UnsupportedOperationException(
-            "AWS state tax rates not yet implemented. " +
-            "Options: stream TSV from S3, or use DynamoDB for keyed lookup.");
+            "Reference table lookup not yet implemented for this platform. " +
+            "Options: stream a TSV from object storage, or use a NoSQL table.");
     }
     // ... other methods implemented ...
 }
 ```
 
 This lets the factory wire up correctly and the platform be auto-detected
-without surprising the caller with a `NullPointerException`.
+without surprising the caller with a `NullPointerException`. Once the method
+has a real implementation, replace the stub — do not leave a permanent
+`throw new UnsupportedOperationException` for paths that should work on the
+target platform.

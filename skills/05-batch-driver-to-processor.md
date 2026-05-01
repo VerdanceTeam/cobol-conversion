@@ -174,21 +174,36 @@ private void processFederalTax(EmployeeRecord record, String today, ReportWriter
 }
 ```
 
-## Reference file lookup — READ KEY= → KeyedStore.get()
+## Reference file lookup — keyed access → KeyedStore.get()
 
-COBOL batch programs often look up a reference record during processing using
-a VSAM KSDS keyed READ:
+COBOL batch programs look up a reference record by key in one of two common
+shapes:
 
-```cobol
-2110-LOOKUP-STATE-TAX.
-    MOVE ER-STATE-CODE TO WS-STATE-KEY
-    READ STATE-TAX-FILE KEY = WS-STATE-KEY
-        INVALID KEY
-            PERFORM 2111-UNKNOWN-STATE
-        NOT INVALID KEY
-            MOVE ST-RATE TO WS-CURRENT-RATE
-    END-READ.
-```
+1. **Keyed VSAM read.** A KSDS reference file with `READ … KEY = key` and
+   `INVALID KEY` semantics — true random access.
+
+   ```cobol
+   2110-LOOKUP-STATE-TAX.
+       MOVE ER-STATE-CODE TO WS-STATE-KEY
+       READ STATE-TAX-FILE KEY = WS-STATE-KEY
+           INVALID KEY
+               PERFORM 2111-UNKNOWN-STATE
+           NOT INVALID KEY
+               MOVE ST-RATE TO WS-CURRENT-RATE
+       END-READ.
+   ```
+
+2. **Load-and-scan.** A small reference file is read sequentially into a
+   WORKING-STORAGE table at startup (`PERFORM VARYING …` reads), then each
+   per-record lookup walks that table to find a matching key.
+
+Both shapes translate to the same `KeyedStore<M>` interface; only the
+implementation differs. Choose based on the source platform's strengths —
+a `StreamKeyedStore` scans a flat file from the start on every call (good
+for small reference tables on Unix and z/OS USS), a JZOS ZFile opened with
+`ACCESS=KEYED` provides O(log n) random reads against a real KSDS, and a
+`DynamoDbKeyedStore` does the same against a NoSQL table on AWS. The
+processor writes the same `rateStore.get(code)` call regardless.
 
 In Java, translate to a `KeyedStore.get()` call. `KeyedStore` opens the
 source fresh on every call, decodes records using a format supplied at

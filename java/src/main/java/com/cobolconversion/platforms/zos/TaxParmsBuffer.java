@@ -27,7 +27,9 @@ import java.util.Arrays;
  *       23       5  TP-EFFECTIVE-RATE   PIC V9(5)     (scale 5, all fractional)
  *       28       2  TP-RETURN-CODE      PIC 9(2)
  *
- * See {@link EmployeeRecordBuffer} for encoding details.
+ * See {@link com.cobolconversion.model.EmployeeRecord#recordCodec(
+ * com.cobolconversion.model.RecordFormat)} for the inline-codec equivalent
+ * on the EmployeeRecord model.
  */
 public class TaxParmsBuffer {
 

@@ -7,6 +7,7 @@ import com.cobolconversion.model.EmployeeRecord;
 import com.cobolconversion.model.StateTaxRate;
 import com.cobolconversion.platforms.aws.AwsPlatformFactory;
 import com.cobolconversion.platforms.unix.UnixPlatformFactory;
+import com.cobolconversion.platforms.zos.ZosPlatformFactory;
 
 import java.io.IOException;
 
@@ -17,8 +18,7 @@ import java.io.IOException;
  * Platform detection order:
  *   1. APP_PLATFORM environment variable ("unix" | "aws" | "zos") — explicit override;
  *      required when running on z/OS with EBCDIC binary I/O (set APP_PLATFORM=zos)
- *   2. os.name system property — "z/OS" falls back to UnixPlatformFactory (USS flat files);
- *      use APP_PLATFORM=zos to select the EBCDIC binary / JZOS implementation instead
+ *   2. os.name system property — "z/OS" returns ZosPlatformFactory (EBCDIC binary I/O)
  *   3. AWS environment variables (AWS_EXECUTION_ENV, AWS_LAMBDA_FUNCTION_NAME,
  *      ECS_CONTAINER_METADATA_URI) — EC2 / Lambda / ECS detected automatically
  *   4. UnixPlatformFactory — default fallback
@@ -71,6 +71,7 @@ public abstract class PlatformFactory {
             switch (override.trim().toLowerCase()) {
                 case "aws":  return new AwsPlatformFactory();
                 case "unix": return new UnixPlatformFactory();
+                case "zos":  return new ZosPlatformFactory();
                 default:
                     System.err.println("WARNING: Unknown APP_PLATFORM value '"
                             + override + "'. Falling back to auto-detection.");
@@ -80,9 +81,7 @@ public abstract class PlatformFactory {
         // 2. z/OS detection
         String osName = System.getProperty("os.name", "");
         if ("z/OS".equalsIgnoreCase(osName)) {
-            System.err.println("INFO: z/OS detected. Using UnixPlatformFactory " +
-                    "(flat-file I/O via USS). Set APP_PLATFORM to override.");
-            return new UnixPlatformFactory();
+            return new ZosPlatformFactory();
         }
 
         // 3. AWS environment detection
@@ -105,7 +104,7 @@ public abstract class PlatformFactory {
      * Opens the employee store for sequential reading.
      * The meaning of "source" is platform-specific:
      *   Unix → file-system path
-     *   z/OS → USS path or DD name (e.g. "//DD:EMPVSAM")
+     *   z/OS → USS path (JZOS ZFile DD integration is documented on ZosPlatformFactory)
      *   AWS  → S3 URI, DynamoDB table name, etc.
      * Mirrors COBOL: OPEN INPUT EMPLOYEE-VSAM-FILE
      */
@@ -122,7 +121,7 @@ public abstract class PlatformFactory {
      * Opens the report destination for line-oriented writing.
      * The meaning of "destination" is platform-specific:
      *   Unix → file-system path
-     *   z/OS → USS path, DD name, or "-" for stdout
+     *   z/OS → USS path, or "-" for stdout
      *   AWS  → CloudWatch log group, S3 key, etc.
      * Mirrors COBOL: OPEN OUTPUT REPORT-FILE (DD:SYSOUT)
      */

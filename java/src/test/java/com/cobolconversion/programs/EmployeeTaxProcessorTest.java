@@ -213,6 +213,20 @@ class EmployeeTaxProcessorTest {
         assertEquals(0, f.writtenRecords().get(0).getStateWithholding().compareTo(BigDecimal.ZERO));
     }
 
+    @Test
+    void emptyStateCodeProducesZeroWithholding() throws IOException {
+        // Distinct from null: stateCode is set to "" — code.isEmpty() branch
+        Fixture f = new Fixture(
+            Collections.singletonList(employeeWithState("000000001", "SMITH", 'S', "75000.00", "")),
+            sampleRates());
+        f.run();
+
+        assertEquals(0, f.writtenRecords().get(0).getStateWithholding().compareTo(BigDecimal.ZERO));
+        // No WARN line for empty code (only unknown codes warn)
+        boolean hasWarn = f.reportLines().stream().anyMatch(l -> l.contains("WARN"));
+        assertFalse(hasWarn, "empty state code should not produce a warning");
+    }
+
     // -------------------------------------------------------------------------
     // Empty input
     // -------------------------------------------------------------------------
@@ -259,6 +273,79 @@ class EmployeeTaxProcessorTest {
 
         assertNotNull(f.getTotalsLine(), "report should end with a TOTALS line");
         assertTrue(f.getTotalsLine().startsWith("* TOTALS:"));
+    }
+
+    // -------------------------------------------------------------------------
+    // main() entry point — exercises arg resolution + auto-detected platform
+    // -------------------------------------------------------------------------
+
+    @org.junit.jupiter.api.Test
+    void main_endToEnd_withProvidedArgs(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tmp) throws Exception {
+        java.nio.file.Path inFile     = tmp.resolve("emp.dat");
+        java.nio.file.Path outFile    = tmp.resolve("out.dat");
+        java.nio.file.Path reportFile = tmp.resolve("report.txt");
+        java.nio.file.Path ratesFile  = tmp.resolve("rates.tsv");
+
+        // Write one input record using the Unix codec (matches what UnixPlatformFactory expects)
+        com.cobolconversion.interfaces.codecs.RecordCodec<EmployeeRecord> codec =
+            EmployeeRecord.recordCodec(com.cobolconversion.model.RecordFormat.COBOL_FIXED,
+                                       java.nio.charset.StandardCharsets.US_ASCII);
+        try (java.io.OutputStream os = java.nio.file.Files.newOutputStream(inFile)) {
+            codec.encode(employeeWithState("000000001", "SMITH", 'S', "75000.00", "CA"), os);
+        }
+        java.nio.file.Files.write(ratesFile,
+            "CA\t0.09300\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        com.cobolconversion.platforms.PlatformFactory.reset();
+        try {
+            EmployeeTaxProcessor.main(new String[]{
+                inFile.toString(), outFile.toString(),
+                reportFile.toString(), ratesFile.toString()
+            });
+        } finally {
+            com.cobolconversion.platforms.PlatformFactory.reset();
+        }
+
+        assertTrue(java.nio.file.Files.exists(outFile),    "main() should have written output file");
+        assertTrue(java.nio.file.Files.exists(reportFile), "main() should have written report file");
+        assertTrue(java.nio.file.Files.size(reportFile) > 0, "report should not be empty");
+    }
+
+    // -------------------------------------------------------------------------
+    // resolve() — private path-resolution helper (args > env var > default)
+    // Covered via reflection. Env-var-set scenarios require process-level env
+    // manipulation and are intentionally not tested here.
+    // -------------------------------------------------------------------------
+
+    private static String invokeResolve(String[] args, int index, String envVar, String defaultPath)
+            throws Exception {
+        java.lang.reflect.Method m = EmployeeTaxProcessor.class.getDeclaredMethod(
+            "resolve", String[].class, int.class, String.class, String.class);
+        m.setAccessible(true);
+        return (String) m.invoke(null, args, index, envVar, defaultPath);
+    }
+
+    /** Env var name guaranteed not to be set in the test JVM. */
+    private static final String UNSET_ENV = "EMP_TAX_TEST_NEVER_SET_12345";
+
+    @org.junit.jupiter.api.Test
+    void resolve_returnsArgWhenPresent() throws Exception {
+        assertEquals("x.dat", invokeResolve(new String[]{"x.dat"}, 0, UNSET_ENV, "default"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void resolve_fallsThroughWhenArgIsEmpty() throws Exception {
+        assertEquals("default", invokeResolve(new String[]{""}, 0, UNSET_ENV, "default"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void resolve_fallsThroughWhenArgIsNull() throws Exception {
+        assertEquals("default", invokeResolve(new String[]{null}, 0, UNSET_ENV, "default"));
+    }
+
+    @org.junit.jupiter.api.Test
+    void resolve_returnsDefaultWhenArgsTooShort() throws Exception {
+        assertEquals("default", invokeResolve(new String[]{}, 0, UNSET_ENV, "default"));
     }
 
     // =========================================================================

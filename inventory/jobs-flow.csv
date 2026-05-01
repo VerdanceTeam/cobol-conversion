@@ -1,0 +1,3 @@
+from_job,to_job,trigger_type,schedule,notes
+,EMP-TAX-PROC,cron,0 2 * * *,Nightly employee tax withholding batch (production schedule)
+,EMP-TAX-PARALLEL,cron,0 2 * * *,Occupies the same nightly slot as EMP-TAX-PROC during the rewrite phase; retires once Java cutover completes

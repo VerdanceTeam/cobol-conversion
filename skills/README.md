@@ -19,7 +19,7 @@ guide when you encounter a specific COBOL construct.
 | [05-batch-driver-to-processor.md](05-batch-driver-to-processor.md) | Main batch driver → Java processor with try-with-resources I/O |
 | [06-platform-abstraction.md](06-platform-abstraction.md) | Abstract factory pattern for portable I/O (Unix, AWS, z/OS, …) |
 | [07-zos-record-buffer.md](07-zos-record-buffer.md) | IBM Record Generator-style EBCDIC byte-buffer accessors for z/OS |
-| [08-unit-testing.md](08-unit-testing.md) | Testing translated business logic; BigDecimal pitfalls |
+| [08-unit-testing.md](08-unit-testing.md) | Testing translated business logic; coverage gating; BigDecimal pitfalls |
 
 ## Scope of the worked example
 
@@ -29,11 +29,12 @@ guide when you encounter a specific COBOL construct.
 | `TAXPARMS.cpy` | `model/TaxParms.java` |
 | `FEDTAXCA.cbl` (subprogram) | `programs/FederalTaxCalculator.java` |
 | `EMPTAXPR.cbl` (batch driver) | `programs/EmployeeTaxProcessor.java` |
-| Record serialization | `interfaces/codecs/TextCodec.java`, `BinaryCodec.java` |
-| Sequential file I/O | `platforms/file/TextFlatFileStore.java`, `BinaryFlatFileStore.java` |
+| Record serialization | `interfaces/codecs/RecordCodec.java` |
+| Codec factory on model | `model/EmployeeRecord.java#recordCodec(RecordFormat[, Charset])` |
+| Sequential record I/O | `platforms/file/RecordStore.java` |
 | Keyed reference lookup | `interfaces/stores/KeyedStore.java`, `platforms/file/StreamKeyedStore.java` |
 | Report output | `interfaces/stores/ReportWriter.java` |
 | Unix platform | `platforms/unix/UnixPlatformFactory.java`, `UnixReportWriter.java` |
 | z/OS platform | `platforms/zos/ZosPlatformFactory.java`, `ZosReportWriter.java` |
-| TAXPARMS ADATA → IBM RecGen | `platforms/zos/TaxParmsBuffer.java` |
+| Separate buffer class (CICS COMMAREA / IBM RecGen style) | `platforms/zos/TaxParmsBuffer.java` |
 | State tax reference file | `model/StateTaxRate.java`, `model/FlatStateTaxRate.java` |

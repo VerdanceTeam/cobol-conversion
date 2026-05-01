@@ -234,4 +234,24 @@ class FederalTaxCalculatorTest {
         calculator.calculate(p);
         assertEquals(new BigDecimal("5578.50"), p.getWithholding());
     }
+
+    // -------------------------------------------------------------------------
+    // Top-bracket fall-through — salary >= the top bracket's ceiling falls
+    // through the find-bracket loop without a break, taking the default
+    // bracketIdx = BRACKETS.length - 1 path. This mirrors the COBOL fallback.
+    // -------------------------------------------------------------------------
+
+    @Test
+    void salaryAboveAllBrackets_usesTopBracket() {
+        // Salary >= 9,999,999.99 (the top bracket's exclusive ceiling) → fall
+        // through. Top bracket is $626,350 floor + 37% rate, base $188,769.75.
+        // base $188,769.75 + ($9,999,999.99 - $626,350) * 37%
+        //     = $188,769.75 + $9,373,649.99 * 0.37
+        //     = $188,769.75 + $3,468,250.50 (rounded HALF_UP)
+        //     = $3,657,020.25
+        TaxParms p = parms("9999999.99", 'S');
+        calculator.calculate(p);
+        assertEquals(FederalTaxCalculator.RC_SUCCESS, p.getReturnCode());
+        assertEquals(new BigDecimal("3657020.25"), p.getWithholding());
+    }
 }

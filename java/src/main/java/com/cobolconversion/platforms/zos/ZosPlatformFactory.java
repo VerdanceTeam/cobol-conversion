@@ -5,9 +5,10 @@ import com.cobolconversion.interfaces.stores.KeyedStore;
 import com.cobolconversion.interfaces.stores.ReportWriter;
 import com.cobolconversion.model.EmployeeRecord;
 import com.cobolconversion.model.FlatStateTaxRate;
+import com.cobolconversion.model.RecordFormat;
 import com.cobolconversion.model.StateTaxRate;
 import com.cobolconversion.platforms.PlatformFactory;
-import com.cobolconversion.platforms.file.BinaryFlatFileStore;
+import com.cobolconversion.platforms.file.RecordStore;
 import com.cobolconversion.platforms.file.StreamKeyedStore;
 
 import java.io.IOException;
@@ -17,39 +18,41 @@ import java.io.OutputStream;
 /**
  * Factory for the z/OS platform.
  *
- * Uses {@link BinaryFlatFileStore} with the EBCDIC binary codec: records are
- * stored as contiguous 201-byte IBM-1047 EBCDIC buffers with no separators,
- * matching COBOL VSAM KSDS and z/OS binary file conventions.
+ * Uses {@link RecordStore} with {@code COBOL_FIXED} + IBM-1047 EBCDIC:
+ * records are contiguous 201-byte EBCDIC buffers with no separators
+ * (RECFM=F framing), matching COBOL VSAM KSDS and z/OS sequential file
+ * conventions.
  *
  * Source / destination conventions
  * ---------------------------------
  *   openInput / openOutput accept USS file paths.
- *   For JZOS ZFile integration, bypass the factory and use BinaryFlatFileStore
+ *   For JZOS ZFile integration, bypass the factory and use RecordStore
  *   directly with a ZFile stream:
  *
  *     ZFile zfile = new ZFile("//DD:EMPVSAM", "rb,type=record,noseek");
- *     BinaryFlatFileStore<EmployeeRecord> store =
- *         BinaryFlatFileStore.forReading(zfile.getInputStream(), EmployeeRecord.binaryCodec());
+ *     RecordStore<EmployeeRecord> store =
+ *         RecordStore.forReading(zfile.getInputStream(),
+ *                                EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED));
  *
  * Activation
  * ----------
- * Register this factory explicitly before calling PlatformFactory.getInstance():
- *
- *   PlatformFactory.setInstance(new ZosPlatformFactory());
- *
- * Or update {@code PlatformFactory.detect()} to return a ZosPlatformFactory
- * when {@code os.name} equals "z/OS".
+ * Selected automatically by {@link PlatformFactory#detect} when {@code os.name}
+ * is "z/OS", or when the {@code APP_PLATFORM=zos} environment variable is set.
+ * Tests can inject explicitly with
+ * {@link PlatformFactory#setInstance(PlatformFactory)}.
  */
 public class ZosPlatformFactory extends PlatformFactory {
 
     @Override
     public IterableStore<EmployeeRecord> openInput(String source) throws IOException {
-        return BinaryFlatFileStore.forReading(source, EmployeeRecord.binaryCodec());
+        return RecordStore.forReading(source,
+            EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED));
     }
 
     @Override
     public IterableStore<EmployeeRecord> openOutput(String destination) throws IOException {
-        return BinaryFlatFileStore.forWriting(destination, EmployeeRecord.binaryCodec());
+        return RecordStore.forWriting(destination,
+            EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED));
     }
 
     @Override
@@ -57,34 +60,29 @@ public class ZosPlatformFactory extends PlatformFactory {
         return new ZosReportWriter(destination);
     }
 
-    /**
-     * Opens an existing InputStream for EBCDIC reading (JZOS ZFile integration).
-     */
+    /** Opens an existing InputStream for EBCDIC reading (JZOS ZFile integration). */
     public IterableStore<EmployeeRecord> openInput(InputStream stream) throws IOException {
-        return BinaryFlatFileStore.forReading(stream, EmployeeRecord.binaryCodec());
+        return RecordStore.forReading(stream,
+            EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED));
     }
 
-    /**
-     * Opens an existing OutputStream for EBCDIC writing (JZOS ZFile integration).
-     */
+    /** Opens an existing OutputStream for EBCDIC writing (JZOS ZFile integration). */
     public IterableStore<EmployeeRecord> openOutput(OutputStream stream) throws IOException {
-        return BinaryFlatFileStore.forWriting(stream, EmployeeRecord.binaryCodec());
+        return RecordStore.forWriting(stream,
+            EmployeeRecord.recordCodec(RecordFormat.COBOL_FIXED));
     }
 
     /**
      * Opens the state tax rate reference file for on-demand keyed lookup.
      *
-     * Reads a fixed-format EBCDIC dataset (7 bytes per record):
+     * Reads a fixed-format EBCDIC dataset (7 bytes per record, RECFM=F):
      *   Offset 0–1  STATE-CODE  PIC X(2)
      *   Offset 2–6  STATE-RATE  PIC V9(5)
      *
-     * This mirrors a z/OS sequential fixed-format dataset. Each call to
-     * KeyedStore.get() opens the file, scans from the beginning, and closes
-     * it — acceptable for a small reference table.
-     *
-     * For a VSAM KSDS-backed rate table, replace with a JZOS ZFile store
-     * opened with ACCESS=KEYED, which provides O(log n) random reads via
-     * ZFile.read(key) without scanning the dataset.
+     * Each call to {@link KeyedStore#get} opens the file, scans from the
+     * beginning, and closes it — acceptable for a small reference table.
+     * For a VSAM KSDS rate table, replace with a JZOS ZFile store opened
+     * with ACCESS=KEYED for O(log n) random reads.
      */
     @Override
     public KeyedStore<StateTaxRate> openStateTaxRates(String source) {

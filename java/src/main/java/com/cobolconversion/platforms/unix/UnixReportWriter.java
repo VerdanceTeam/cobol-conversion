@@ -20,7 +20,13 @@ public class UnixReportWriter implements ReportWriter {
 
     @Override
     public void writeLine(String line) throws IOException {
-        writer.write(line);
+        // Strip trailing blanks so padded fixed-width lines come out matching
+        // GnuCOBOL LINE SEQUENTIAL / z/OS QSAM variable-length line output
+        // byte-for-byte. Callers are free to pad up to the full COBOL record
+        // width (e.g. REPORT-RECORD PIC X(148)); padding does not appear on disk.
+        int end = line.length();
+        while (end > 0 && line.charAt(end - 1) == ' ') end--;
+        writer.write(line, 0, end);
         writer.newLine();
     }
 

@@ -1,0 +1,5 @@
+job_name,step_order,step_name,program,program_language,platform,phase,notes
+EMP-TAX-PROC,1,MAINSTEP,EMPTAXPR,COBOL,z/OS,native,Production batch job — runs EMPTAXPR against VSAM input
+EMP-TAX-PARALLEL,1,COBOL,EMPTAXPR,COBOL,z/OS,rewrite,System of record during parallel testing
+EMP-TAX-PARALLEL,2,JAVA,EmployeeTaxProcessor,Java,z/OS,rewrite,Java translation under JVMLDM86; STDENV drives INPUT_PATH/OUTPUT_PATH/REPORT_PATH/RATES_PATH
+EMP-TAX-PARALLEL,3,COMPARE,ISRSUPC,Utility,z/OS,rewrite,SUPERC byte-for-byte compare; RC=0 passes, RC=4 fails the cutover gate

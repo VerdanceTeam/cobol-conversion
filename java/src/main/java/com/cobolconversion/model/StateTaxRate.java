@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 /**
  * Contract for a state income tax rate lookup result.
  *
- * Returned by a {@link com.cobolconversion.platforms.KeyedStore} keyed on
+ * Returned by a {@link com.cobolconversion.interfaces.stores.KeyedStore} keyed on
  * two-letter state codes. Mirrors the role of a VSAM KSDS reference record
  * read with READ FILE KEY = key in the COBOL equivalent of this program.
  *

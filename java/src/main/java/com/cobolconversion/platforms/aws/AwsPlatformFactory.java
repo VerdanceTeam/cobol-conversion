@@ -4,45 +4,40 @@ import com.cobolconversion.interfaces.stores.IterableStore;
 import com.cobolconversion.interfaces.stores.KeyedStore;
 import com.cobolconversion.interfaces.stores.ReportWriter;
 import com.cobolconversion.model.EmployeeRecord;
+import com.cobolconversion.model.FlatStateTaxRate;
 import com.cobolconversion.model.RecordFormat;
 import com.cobolconversion.model.StateTaxRate;
 import com.cobolconversion.platforms.PlatformFactory;
-import com.cobolconversion.platforms.file.TextFlatFileStore;
+import com.cobolconversion.platforms.file.RecordStore;
 import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.StringWriter;
+import java.math.BigDecimal;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 
 /**
  * Factory for the AWS platform.
  *
  * Employee records are exchanged with S3 as NDJSON (one JSON object per line),
- * using the existing RecordFormat.JSON codec. Source and destination parameters
- * must be S3 URIs:
+ * via {@link RecordFormat#JSON}. Source and destination parameters must be
+ * S3 URIs:
  *
  *   s3://my-input-bucket/employees/EMPVSAM.json
  *   s3://my-output-bucket/employees/EMPTAXO.json
  *   s3://my-reports-bucket/reports/emp-tax-proc-20260405.txt
  *
- * Input is streamed directly from S3 without buffering the full object in
- * memory. Output is buffered in memory and uploaded as a single PutObject
- * call on close() — acceptable for the record volumes this program handles.
+ * Input is streamed directly from S3. Output is buffered in memory and
+ * uploaded as a single PutObject on close() — acceptable for the record
+ * volumes this program handles.
  */
 public class AwsPlatformFactory extends PlatformFactory {
 
-    /**
-     * Opens an S3 object for sequential reading as JSON employee records.
-     * The S3 response stream is read line-by-line; the full object is never
-     * held in memory at once.
-     */
+    /** Opens an S3 object for sequential reading as JSON employee records. */
     @Override
     public IterableStore<EmployeeRecord> openInput(String source) throws IOException {
         URI    uri    = URI.create(source);
@@ -50,11 +45,9 @@ public class AwsPlatformFactory extends PlatformFactory {
         String key    = uri.getPath().replaceFirst("^/", "");
 
         S3Client s3 = S3Client.create();
-        BufferedReader reader = new BufferedReader(new InputStreamReader(
+        return RecordStore.forReading(
             s3.getObject(GetObjectRequest.builder().bucket(bucket).key(key).build()),
-            StandardCharsets.UTF_8));
-
-        return TextFlatFileStore.forReading(reader, EmployeeRecord.textCodec(RecordFormat.JSON));
+            EmployeeRecord.recordCodec(RecordFormat.JSON));
     }
 
     /**
@@ -73,19 +66,49 @@ public class AwsPlatformFactory extends PlatformFactory {
     }
 
     /**
-     * Not yet implemented.
+     * Opens a keyed lookup backing store for state tax rates. Dispatches by
+     * URI scheme to demonstrate that either a NoSQL or relational backend
+     * can satisfy the same {@link KeyedStore} interface:
      *
-     * To implement: for a small table, load from S3 and wrap in KeyedStore.ofMap().
-     * For streaming, pass the S3 InputStream to a StreamKeyedStore with
-     * FlatStateTaxRate.tsvFormat(). For low-latency keyed lookup at scale,
-     * back this with a DynamoDB-specific KeyedStore implementation.
+     *   dynamodb://my-rates-table
+     *     → {@link DynamoDbKeyedStore} against a table with partition key
+     *       {@code state_code} (S) and attribute {@code rate} (N).
+     *
+     *   jdbc:postgresql://host:5432/db[?params]
+     *     → {@link RdsKeyedStore} against a table shaped like:
+     *         CREATE TABLE state_tax_rates (
+     *             state_code CHAR(2) PRIMARY KEY,
+     *             rate       NUMERIC(7,5) NOT NULL
+     *         );
+     *       Credentials are read from the DB_USER and DB_PASSWORD environment
+     *       variables. A real deployment should use IAM DB authentication or
+     *       Secrets Manager in place of static env vars.
      */
     @Override
-    public KeyedStore<StateTaxRate> openStateTaxRates(String source) {
-        throw new UnsupportedOperationException(
-            "AWS state tax rate lookup not yet implemented. " +
-            "Use DataStore with FlatStateTaxRate.tsvFormat() over an S3 stream, " +
-            "or DataStore.ofMap() loaded from S3 for small tables.");
+    public KeyedStore<StateTaxRate> openStateTaxRates(String source) throws IOException {
+        if (source.startsWith("dynamodb://")) {
+            String tableName = source.substring("dynamodb://".length());
+            return new DynamoDbKeyedStore<>(
+                DynamoDbClient.create(),
+                tableName,
+                "state_code",
+                item -> new FlatStateTaxRate(
+                    item.get("state_code").s(),
+                    new BigDecimal(item.get("rate").n())));
+        }
+        if (source.startsWith("jdbc:")) {
+            return new RdsKeyedStore<>(
+                source,
+                System.getenv("DB_USER"),
+                System.getenv("DB_PASSWORD"),
+                "SELECT state_code, rate FROM state_tax_rates WHERE state_code = ?",
+                rs -> new FlatStateTaxRate(
+                    rs.getString("state_code"),
+                    rs.getBigDecimal("rate")));
+        }
+        throw new IllegalArgumentException(
+            "Unsupported state tax rate source: " + source +
+            " (expected dynamodb://<table> or jdbc:postgresql://...)");
     }
 
     // -------------------------------------------------------------------------
@@ -94,19 +117,18 @@ public class AwsPlatformFactory extends PlatformFactory {
 
     private static class S3JsonOutputStore implements IterableStore<EmployeeRecord> {
 
-        private final S3Client   s3;
-        private final String     bucket;
-        private final String     key;
-        private final StringWriter          buffer   = new StringWriter();
-        private final TextFlatFileStore<EmployeeRecord> delegate;
+        private final S3Client                     s3;
+        private final String                       bucket;
+        private final String                       key;
+        private final ByteArrayOutputStream        buffer   = new ByteArrayOutputStream();
+        private final RecordStore<EmployeeRecord>  delegate;
 
         S3JsonOutputStore(String bucket, String key) throws IOException {
-            this.s3     = S3Client.create();
-            this.bucket = bucket;
-            this.key    = key;
-            this.delegate = TextFlatFileStore.forWriting(
-                new BufferedWriter(buffer),
-                EmployeeRecord.textCodec(RecordFormat.JSON));
+            this.s3       = S3Client.create();
+            this.bucket   = bucket;
+            this.key      = key;
+            this.delegate = RecordStore.forWriting(buffer,
+                EmployeeRecord.recordCodec(RecordFormat.JSON));
         }
 
         @Override
@@ -116,12 +138,11 @@ public class AwsPlatformFactory extends PlatformFactory {
 
         @Override
         public void close() throws IOException {
-            delegate.close(); // flushes BufferedWriter into the StringWriter buffer
-            byte[] bytes = buffer.toString().getBytes(StandardCharsets.UTF_8);
+            delegate.close(); // flushes BufferedOutputStream into the ByteArrayOutputStream
             try {
                 s3.putObject(
                     PutObjectRequest.builder().bucket(bucket).key(key).build(),
-                    RequestBody.fromBytes(bytes));
+                    RequestBody.fromBytes(buffer.toByteArray()));
             } catch (Exception e) {
                 throw new IOException(
                     "Failed to upload output to s3://" + bucket + "/" + key, e);

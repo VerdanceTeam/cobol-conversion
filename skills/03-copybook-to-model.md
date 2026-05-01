@@ -5,11 +5,21 @@
 A COBOL 01-level copybook group becomes a plain Java class with:
 - One private field per elementary item (05-level and below)
 - One getter/setter pair per field
-- No logic, no I/O — the class is pure data
+- No file I/O and no platform dependencies — the class never opens a file or
+  calls a cloud SDK
 
 The class lives in the `model` package, separate from all platform-specific
 code. This lets business logic (subprograms) and I/O implementations share the
 same model objects without coupling to each other.
+
+The model class **may** own its own serialization — stream-based codecs
+that read/write the record from/to an `InputStream`/`OutputStream`. See
+guide 06 for the codec pattern: a model class typically exposes a
+`recordCodec(format[, charset])` static factory that the generic
+`RecordStore` consumes. The codec owns its own framing (RECFM=F, LINE
+SEQUENTIAL, line-delimited JSON), so one store class handles every wire
+format. Codec construction is pure (no I/O), so it belongs on the model
+rather than in the platform layer.
 
 ## Worked example — EMPREC.cpy → EmployeeRecord.java
 

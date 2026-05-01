@@ -214,6 +214,102 @@ class FederalTaxCalculatorTest {
 }
 ```
 
+## Code coverage — make it a standard step
+
+Coverage measurement runs alongside the unit tests on every build. The goal is
+not a vanity number; it is to **surface untested business-logic paths** in the
+translated programs so they can be remediated before cutover.
+
+### Wiring (Maven + JaCoCo)
+
+Add the JaCoCo plugin to `pom.xml`. Three executions:
+
+| Execution | Phase | Purpose |
+|---|---|---|
+| `prepare-agent` | (auto) | Attaches the JaCoCo agent to the Surefire JVM |
+| `report` | `test` | Writes `target/site/jacoco/index.html` after tests run |
+| `check` | `verify` | Fails the build when the business-logic package drops below threshold |
+
+The `check` rule is scoped to `com.cobolconversion.programs` — the package that
+holds translated COBOL business rules (the subprogram class and the batch
+processor). Coverage in I/O, model, and platform packages is reported but not
+gated; gaps there are usually intentional (e.g. AWS SDK glue tested by
+integration, not unit).
+
+```xml
+<execution>
+    <id>check-programs-coverage</id>
+    <phase>verify</phase>
+    <goals><goal>check</goal></goals>
+    <configuration>
+        <rules>
+            <rule>
+                <element>PACKAGE</element>
+                <includes>
+                    <include>com.cobolconversion.programs</include>
+                </includes>
+                <limits>
+                    <limit>
+                        <counter>LINE</counter>
+                        <value>COVEREDRATIO</value>
+                        <minimum>0.90</minimum>
+                    </limit>
+                    <limit>
+                        <counter>BRANCH</counter>
+                        <value>COVEREDRATIO</value>
+                        <minimum>0.80</minimum>
+                    </limit>
+                </limits>
+            </rule>
+        </rules>
+    </configuration>
+</execution>
+```
+
+Adapt the package include for other codebases — point it at whichever package
+holds the translated subprograms and batch drivers.
+
+### Running it
+
+```bash
+mvn test                     # runs tests, produces report at target/site/jacoco/index.html
+mvn verify                   # additionally runs the coverage check; fails on gap
+```
+
+### Reading the report
+
+Open `target/site/jacoco/index.html` and drill into the `programs` package.
+Look for:
+
+- **Red lines** — never executed. For translated COBOL, these usually map to
+  one of: an unreached error branch (`RC_INVALID_*`), an unreached COBOL
+  paragraph fall-through, or dead code that the original program could enter
+  but no fixture exercises.
+- **Yellow lines (partial branch coverage)** — one direction of a conditional
+  not taken. For tax/range logic, this often means a bracket boundary that
+  fixtures step over rather than land on.
+
+Each gap is a missing test case in the boundary checklist above. Add the test,
+re-run, repeat until the build's `check` goal passes.
+
+### Coverage from the equivalence test
+
+`CobolJavaEquivalenceTest` runs in the Surefire JVM, so its execution is
+included in the same `target/jacoco.exec` as the unit tests. Comparing
+`programs/` coverage from unit tests alone vs. unit tests + equivalence test
+shows which branches the COBOL-derived input fixtures actually exercise — gaps
+there indicate input cases the parallel test does not yet cover, which would
+weaken its value as a cutover gate.
+
+To split the two: move `CobolJavaEquivalenceTest` to a Failsafe IT phase and
+add a second JaCoCo execution writing to a separate `destFile`.
+
+### Ratcheting the threshold
+
+Start at the threshold the current test suite already meets, then raise it as
+gaps are remediated. Lowering it should be a deliberate, reviewed decision —
+not the path of least resistance when a new test fails.
+
 ## What not to test at the unit level
 
 - File I/O (reader/writer implementations): these require integration tests

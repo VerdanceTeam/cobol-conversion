@@ -12,7 +12,7 @@ import java.util.function.Function;
  *
  * Implementations are free to use any backing store (flat file stream scan,
  * DynamoDB, in-memory map, etc.). The concrete stream-scanning implementation
- * for flat files is {@link com.cobolconversion.platforms.StreamKeyedStore}.
+ * for flat files is {@link com.cobolconversion.platforms.file.StreamKeyedStore}.
  *
  * For sequential / ESDS-style access, use {@link IterableStore}.
  *
